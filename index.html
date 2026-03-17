@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peakly — Your body has a pattern. We find it.</title>
+<meta name="description" content="60-second daily check-in. AI learns your body. Peak on the right days — every time.">
+<link rel="stylesheet" href="css/global.css">
+<style>
+/* ── HERO ── */
+#hero {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 140px 48px 80px;
+  position: relative;
+  overflow: hidden;
+}
+.hero-glow {
+  position: absolute;
+  width: 700px; height: 700px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(43,85,64,0.07) 0%, transparent 65%);
+  top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  pointer-events: none;
+}
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--ink-60);
+  margin-bottom: 28px;
+}
+.hero-eyebrow::before, .hero-eyebrow::after {
+  content: '';
+  display: block;
+  width: 24px; height: 1px;
+  background: var(--ink-30);
+}
+.hero-h1 {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(50px, 7vw, 92px);
+  font-weight: 400;
+  line-height: 1.0;
+  letter-spacing: -2.5px;
+  max-width: 800px;
+  margin: 0 auto 24px;
+}
+.hero-h1 em { font-style: italic; color: var(--ink-60); }
+.hero-sub {
+  font-size: 18px;
+  font-weight: 300;
+  color: var(--ink-60);
+  max-width: 380px;
+  margin: 0 auto 44px;
+  line-height: 1.75;
+}
+.hero-form {
+  display: flex;
+  gap: 10px;
+  max-width: 400px;
+  width: 100%;
+  margin: 0 auto;
+}
+.hero-input {
+  flex: 1;
+  padding: 14px 20px;
+  border: 1px solid var(--paper-3);
+  border-radius: 50px;
+  background: var(--white);
+  font-family: 'Outfit', sans-serif;
+  font-size: 15px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.2s;
+}
+.hero-input:focus { border-color: var(--ink-30); }
+.hero-input::placeholder { color: var(--ink-30); }
+.hero-hint { margin-top: 14px; font-size: 13px; color: var(--ink-30); }
+.hero-stats {
+  display: flex;
+  gap: 56px;
+  margin-top: 72px;
+  padding-top: 48px;
+  border-top: 1px solid var(--paper-3);
+}
+.stat-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 34px;
+  font-weight: 400;
+  letter-spacing: -1px;
+  display: block;
+  margin-bottom: 4px;
+}
+.stat-label { font-size: 12px; color: var(--ink-30); }
+
+/* ── HOW IT WORKS ── */
+#how {
+  background: var(--white);
+  border-top: 1px solid var(--paper-3);
+  border-bottom: 1px solid var(--paper-3);
+  padding: 120px 48px;
+}
+.how-grid {
+  max-width: 1060px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: start;
+}
+.how-steps { margin-top: 40px; }
+.how-step {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 18px;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--paper-3);
+  cursor: pointer;
+}
+.how-step:last-child { border-bottom: none; }
+.step-n {
+  width: 34px; height: 34px;
+  border-radius: 50%;
+  background: var(--paper-2);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 500; color: var(--ink-60);
+  flex-shrink: 0; margin-top: 2px;
+  transition: background 0.2s, color 0.2s;
+}
+.how-step.active .step-n { background: var(--ink); color: var(--white); }
+.step-title { font-size: 15px; font-weight: 500; margin-bottom: 0; transition: color 0.2s; }
+.how-step:hover .step-title { color: var(--accent); }
+.step-body {
+  font-size: 14px; font-weight: 300; color: var(--ink-60);
+  line-height: 1.7; max-height: 0; overflow: hidden;
+  opacity: 0; transition: max-height 0.35s ease, opacity 0.3s;
+  margin-top: 0;
+}
+.how-step.active .step-body { max-height: 100px; opacity: 1; margin-top: 6px; }
+
+/* preview card */
+.preview-card {
+  background: var(--paper);
+  border: 1px solid var(--paper-3);
+  border-radius: var(--r-lg);
+  padding: 32px;
+  position: sticky;
+  top: 100px;
+}
+.preview-eyebrow { font-size: 11px; font-weight: 500; letter-spacing: 2px; text-transform: uppercase; color: var(--ink-30); margin-bottom: 20px; }
+.score-wrap { display: flex; justify-content: center; margin-bottom: 24px; position: relative; }
+.score-center-text { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+.score-big { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 400; line-height: 1; }
+.score-of { font-size: 11px; color: var(--ink-30); }
+.metric-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; margin-bottom: 12px; }
+.metric-name { color: var(--ink-60); font-weight: 300; }
+.bar-track { width: 110px; height: 4px; background: var(--paper-3); border-radius: 2px; overflow: hidden; }
+.bar-fill  { height: 100%; background: var(--accent); border-radius: 2px; transition: width 1s ease; }
+.metric-val { font-size: 12px; font-weight: 500; min-width: 28px; text-align: right; }
+.directive-box {
+  margin-top: 20px;
+  padding: 14px 16px;
+  background: var(--accent-light);
+  border-radius: var(--r-sm);
+  border-left: 3px solid var(--accent);
+}
+.directive-label { font-size: 10px; font-weight: 500; letter-spacing: 1.8px; text-transform: uppercase; color: var(--accent); margin-bottom: 5px; }
+.directive-text  { font-size: 13px; color: var(--ink); line-height: 1.5; }
+
+/* ── EMAIL PREVIEW ── */
+#email-section { padding: 120px 48px; }
+.email-layout {
+  max-width: 1060px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 80px;
+  align-items: center;
+}
+.email-card { background: var(--white); border: 1px solid var(--paper-3); border-radius: var(--r-lg); overflow: hidden; box-shadow: 0 16px 56px rgba(14,14,12,0.07); }
+.email-head { background: var(--ink); padding: 18px 26px; display: flex; justify-content: space-between; align-items: center; }
+.email-from { font-size: 13px; color: rgba(255,255,255,0.5); }
+.email-from strong { color: rgba(255,255,255,0.9); font-weight: 500; }
+.email-subject { font-family: 'Playfair Display', serif; font-style: italic; font-size: 13px; color: rgba(255,255,255,0.65); margin-top: 2px; }
+.email-time { font-size: 12px; color: rgba(255,255,255,0.3); }
+.email-body { padding: 28px 26px; }
+.email-greeting { font-size: 14px; color: var(--ink-60); margin-bottom: 20px; }
+.email-greeting strong { color: var(--ink); font-weight: 500; }
+.score-line { display: flex; align-items: baseline; gap: 12px; padding-bottom: 18px; border-bottom: 1px solid var(--paper-3); margin-bottom: 18px; }
+.score-giant { font-family: 'Playfair Display', serif; font-size: 48px; font-weight: 400; letter-spacing: -2px; color: var(--accent); line-height: 1; }
+.score-desc { font-size: 13px; font-weight: 300; color: var(--ink-60); }
+.score-desc strong { font-weight: 500; color: var(--ink); display: block; }
+.email-lines { display: flex; flex-direction: column; gap: 12px; }
+.eline { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.5; }
+.edot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+.edot.g { background: var(--accent); }
+.edot.a { background: var(--amber); }
+.edot.b { background: var(--ink); }
+.edot.d { background: var(--ink-30); }
+.eline span { color: var(--ink-60); font-weight: 300; }
+.eline span strong { color: var(--ink); font-weight: 500; }
+.eline.hi span strong { color: var(--accent); }
+.email-foot { padding: 14px 26px; border-top: 1px solid var(--paper-3); display: flex; justify-content: space-between; font-size: 12px; color: var(--ink-30); }
+
+/* ── FINGERPRINT ── */
+#fingerprint {
+  background: var(--ink);
+  color: var(--white);
+  padding: 120px 48px;
+}
+.fp-grid { max-width: 1060px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center; }
+#fingerprint .eyebrow { color: rgba(255,255,255,0.3); }
+#fingerprint .h2 { color: var(--white); }
+#fingerprint .h2 em { color: rgba(255,255,255,0.35); }
+#fingerprint .body-lg { color: rgba(255,255,255,0.5); }
+.fp-cards { display: flex; flex-direction: column; gap: 12px; }
+.fp-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: var(--r); padding: 20px 22px; transition: background 0.2s; }
+.fp-card:hover { background: rgba(255,255,255,0.07); }
+.fp-card-label { font-size: 10px; font-weight: 500; letter-spacing: 1.8px; text-transform: uppercase; color: rgba(255,255,255,0.3); margin-bottom: 8px; }
+.fp-card-text { font-size: 14px; font-weight: 300; color: rgba(255,255,255,0.8); line-height: 1.6; }
+.fp-card-text strong { font-weight: 500; color: var(--white); }
+.fp-unlock { display: inline-flex; align-items: center; gap: 8px; margin-top: 28px; font-size: 13px; color: rgba(255,255,255,0.3); }
+.fp-dot { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.25); animation: pulse 2s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:.3} 50%{opacity:1} }
+
+/* ── PRICING ── */
+#pricing { padding: 120px 48px; }
+.pricing-grid { max-width: 680px; margin: 0 auto; }
+.pricing-head { text-align: center; margin-bottom: 48px; }
+.pricing-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.p-card { background: var(--white); border: 1px solid var(--paper-3); border-radius: var(--r-lg); padding: 32px 28px; transition: box-shadow 0.2s, transform 0.2s; }
+.p-card:hover { box-shadow: 0 10px 36px rgba(14,14,12,0.08); transform: translateY(-2px); }
+.p-card.featured { background: var(--ink); border-color: var(--ink); }
+.p-badge { display: inline-block; font-size: 10px; font-weight: 500; letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 50px; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.6); margin-bottom: 18px; }
+.p-plan { font-size: 12px; font-weight: 500; letter-spacing: 1px; text-transform: uppercase; color: var(--ink-30); margin-bottom: 10px; }
+.p-card.featured .p-plan { color: rgba(255,255,255,0.4); }
+.p-price { font-family: 'Playfair Display', serif; font-size: 52px; font-weight: 400; letter-spacing: -2px; color: var(--ink); line-height: 1; margin-bottom: 4px; }
+.p-card.featured .p-price { color: var(--white); }
+.p-price sup { font-size: 22px; vertical-align: super; letter-spacing: 0; }
+.p-price sub { font-size: 16px; letter-spacing: 0; color: var(--ink-30); }
+.p-card.featured .p-price sub { color: rgba(255,255,255,0.3); }
+.p-desc { font-size: 13px; font-weight: 300; color: var(--ink-60); margin: 14px 0 22px; line-height: 1.6; }
+.p-card.featured .p-desc { color: rgba(255,255,255,0.5); }
+.p-features { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 26px; }
+.p-features li { font-size: 13px; font-weight: 300; color: var(--ink-60); display: flex; gap: 8px; align-items: center; }
+.p-card.featured .p-features li { color: rgba(255,255,255,0.65); }
+.p-features li::before { content: '✓'; font-size: 12px; color: var(--accent); font-weight: 500; flex-shrink: 0; }
+.p-card.featured .p-features li::before { color: rgba(255,255,255,0.5); }
+
+/* ── FOOTER ── */
+footer { border-top: 1px solid var(--paper-3); padding: 36px 48px; display: flex; justify-content: space-between; align-items: center; }
+.footer-logo { font-family: 'Playfair Display', serif; font-size: 18px; color: var(--ink); }
+.footer-logo em { font-style: italic; color: var(--ink-30); }
+.footer-copy { font-size: 13px; color: var(--ink-30); }
+.footer-links { display: flex; gap: 20px; }
+.footer-links a { font-size: 13px; color: var(--ink-30); text-decoration: none; }
+.footer-links a:hover { color: var(--ink); }
+
+@media (max-width: 900px) {
+  .how-grid, .email-layout, .fp-grid { grid-template-columns: 1fr; gap: 40px; }
+  .pricing-cards { grid-template-columns: 1fr; }
+  #hero { padding: 120px 24px 60px; }
+  .hero-stats { gap: 28px; }
+  #how, #email-section, #fingerprint, #pricing { padding: 80px 24px; }
+  footer { flex-direction: column; gap: 16px; text-align: center; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="nav" id="navbar">
+  <a class="nav-logo" href="index.html">Peak<em>ly</em></a>
+  <ul class="nav-links">
+    <li><a onclick="smoothTo('how')">How it works</a></li>
+    <li><a onclick="smoothTo('email-section')">Morning report</a></li>
+    <li><a onclick="smoothTo('fingerprint')">Fingerprint</a></li>
+    <li><a onclick="smoothTo('pricing')">Pricing</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="btn btn-sm btn-outline" onclick="openModal('login')">Sign in</button>
+    <button class="btn btn-sm btn-dark"    onclick="openModal('signup')">Start free</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-glow"></div>
+  <div class="hero-eyebrow fade-up">Performance intelligence</div>
+  <h1 class="hero-h1 fade-up delay-1">Your body has<br>a pattern.<br><em>We find it.</em></h1>
+  <p class="hero-sub fade-up delay-2">60-second daily check-in. AI learns your body. Peak on the right days — every time.</p>
+  <div class="hero-form fade-up delay-3">
+    <input type="email" class="hero-input" id="heroEmail" placeholder="your@email.com">
+    <button class="btn btn-md btn-dark" onclick="heroStart()">Start free →</button>
+  </div>
+  <p class="hero-hint fade-up delay-4">7 days free · No card required · Cancel anytime</p>
+  <div class="hero-stats fade-up delay-4">
+    <div><span class="stat-num">60s</span><span class="stat-label">Daily check-in</span></div>
+    <div><span class="stat-num">Day 30</span><span class="stat-label">Fingerprint unlocks</span></div>
+    <div><span class="stat-num">6am</span><span class="stat-label">Morning report</span></div>
+    <div><span class="stat-num">$3</span><span class="stat-label">Per month after trial</span></div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="how-grid">
+    <div>
+      <div class="eyebrow reveal">The process</div>
+      <h2 class="h2 reveal d1">Simple in.<br><em class="muted">Smart out.</em></h2>
+      <p class="body-lg reveal d2" style="max-width:420px; margin-top:16px;">Eight inputs. Thirty seconds. Peakly scores your readiness and gives you one precise action — every single day.</p>
+      <div class="how-steps reveal d2">
+        <div class="how-step active" onclick="toggleStep(this)">
+          <div class="step-n">1</div>
+          <div><div class="step-title">Daily 60-second check-in</div><div class="step-body">Answer 8 questions about sleep, soreness, mood, motivation, nutrition, stress, HRV feel, and last session. Every input feeds the score.</div></div>
+        </div>
+        <div class="how-step" onclick="toggleStep(this)">
+          <div class="step-n">2</div>
+          <div><div class="step-title">Get your readiness score</div><div class="step-body">Gemini AI processes your inputs against your personal history and returns a 0–100 score plus one sharp directive. Know exactly how hard to push today.</div></div>
+        </div>
+        <div class="how-step" onclick="toggleStep(this)">
+          <div class="step-n">3</div>
+          <div><div class="step-title">6am morning email report</div><div class="step-body">Every morning before you wake up, an 8-line brief lands in your inbox. Score, directive, overtraining alerts, and your personal peak window.</div></div>
+        </div>
+        <div class="how-step" onclick="toggleStep(this)">
+          <div class="step-n">4</div>
+          <div><div class="step-title">Fingerprint unlocks at day 30</div><div class="step-body">After 30 days, Peakly builds your Performance Fingerprint — patterns only your data reveals. The longer you stay, the more irreplaceable it becomes.</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="reveal d2">
+      <div class="preview-card">
+        <div class="preview-eyebrow">Today's readiness</div>
+        <div class="score-wrap">
+          <svg class="score-ring" viewBox="0 0 100 100">
+            <circle class="score-ring-bg" cx="50" cy="50" r="45"/>
+            <circle class="score-ring-fill" cx="50" cy="50" r="45" style="stroke-dashoffset:70"/>
+          </svg>
+          <div class="score-center-text">
+            <span class="score-big">75</span>
+            <span class="score-of">/ 100</span>
+          </div>
+        </div>
+        <div class="metric-row"><span class="metric-name">Sleep</span><div class="bar-track"><div class="bar-fill" style="width:80%"></div></div><span class="metric-val">8/10</span></div>
+        <div class="metric-row"><span class="metric-name">Soreness</span><div class="bar-track"><div class="bar-fill" style="width:35%"></div></div><span class="metric-val">4/10</span></div>
+        <div class="metric-row"><span class="metric-name">Motivation</span><div class="bar-track"><div class="bar-fill" style="width:90%"></div></div><span class="metric-val">9/10</span></div>
+        <div class="metric-row"><span class="metric-name">Nutrition</span><div class="bar-track"><div class="bar-fill" style="width:70%"></div></div><span class="metric-val">7/10</span></div>
+        <div class="directive-box">
+          <div class="directive-label">Today's directive</div>
+          <div class="directive-text">Strong recovery signals. Push compound lifts at 85–90% intensity.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- EMAIL PREVIEW -->
+<section id="email-section">
+  <div class="email-layout">
+    <div>
+      <div class="eyebrow reveal">Morning report</div>
+      <h2 class="h2 reveal d1">8 lines.<br><em class="muted">Everything you need.</em></h2>
+      <p class="body-lg reveal d2" style="max-width:400px; margin-top:16px;">Every day at 6am, Peakly sends a minimal intelligence brief. No noise. Just your score, what to do, and one insight only your data can produce.</p>
+    </div>
+    <div class="reveal d2">
+      <div class="email-card">
+        <div class="email-head">
+          <div>
+            <div class="email-from">From: <strong>Peakly Intelligence</strong></div>
+            <div class="email-subject">Your 6am performance brief</div>
+          </div>
+          <div class="email-time">6:00 AM</div>
+        </div>
+        <div class="email-body">
+          <div class="email-greeting">Good morning, <strong>Arjun.</strong></div>
+          <div class="score-line">
+            <div class="score-giant">74</div>
+            <div class="score-desc"><strong>Build territory</strong>↑ 6 pts from yesterday</div>
+          </div>
+          <div class="email-lines">
+            <div class="eline"><div class="edot g"></div><span><strong>Today:</strong> Push compound lifts. Strength signals are high.</span></div>
+            <div class="eline"><div class="edot a"></div><span><strong>Watch:</strong> Sleep debt across 3 days detected. Prioritise 8hrs tonight.</span></div>
+            <div class="eline"><div class="edot d"></div><span><strong>This week:</strong> Volume over intensity. Recovery trending up.</span></div>
+            <div class="eline hi"><div class="edot b"></div><span><strong>Your fingerprint:</strong> Peak window is <strong>Thu–Fri</strong> based on your last 3 weeks.</span></div>
+          </div>
+        </div>
+        <div class="email-foot">
+          <span>Peakly · Day 34 of your journey</span>
+          <span>Unsubscribe</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FINGERPRINT -->
+<section id="fingerprint">
+  <div class="fp-grid">
+    <div>
+      <div class="eyebrow reveal">The unfair advantage</div>
+      <h2 class="h2 reveal d1">Your personal<br><em>performance fingerprint.</em></h2>
+      <p class="body-lg reveal d2" style="margin-top:16px; max-width:400px;">After 30 days, Peakly has seen enough of you to say things no generic app ever can. Patterns in your data only visible over time.</p>
+      <div class="fp-unlock reveal d3">
+        <div class="fp-dot"></div>
+        Fingerprint unlocks at day 30 · Gets smarter forever
+      </div>
+    </div>
+    <div class="fp-cards reveal d2">
+      <div class="fp-card"><div class="fp-card-label">Peak window</div><div class="fp-card-text">Your body performs best on <strong>days 2–3 after a rest day</strong> — not day 1. You've been training on the wrong days.</div></div>
+      <div class="fp-card"><div class="fp-card-label">Sleep crash pattern</div><div class="fp-card-text">Every time sleep drops below 6hrs for <strong>3 consecutive days</strong>, performance crashes on day 5. You can now prevent it.</div></div>
+      <div class="fp-card"><div class="fp-card-label">Overtraining signature</div><div class="fp-card-text">Soreness score <strong>above 7 for 4+ days</strong> always precedes a 2-week performance dip. Yours specifically.</div></div>
+      <div class="fp-card"><div class="fp-card-label">Nutrition correlation</div><div class="fp-card-text">Your highest-scoring sessions <strong>consistently follow days</strong> with nutrition score 8+. The correlation in your data is 91%.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="pricing-grid">
+    <div class="pricing-head">
+      <div class="eyebrow">Pricing</div>
+      <h2 class="h2" style="margin-top:8px;">Simple. <em class="muted">Fair.</em></h2>
+    </div>
+    <div class="pricing-cards">
+      <div class="p-card">
+        <div class="p-plan">Free</div>
+        <div class="p-price"><sup>$</sup>0</div>
+        <div class="p-desc">7 days full access. No card. See if it works for you first.</div>
+        <ul class="p-features">
+          <li>Daily readiness score</li>
+          <li>8-input check-in</li>
+          <li>7-day history</li>
+          <li>One daily directive</li>
+        </ul>
+        <button class="btn btn-md btn-outline btn-full" onclick="openModal('signup')">Start for free</button>
+      </div>
+      <div class="p-card featured">
+        <div class="p-badge">Most popular</div>
+        <div class="p-plan">Pro</div>
+        <div class="p-price"><sup>$</sup>3<sub>/mo</sub></div>
+        <div class="p-desc">Less than a protein bar. Everything you need to peak consistently.</div>
+        <ul class="p-features">
+          <li>Everything in Free</li>
+          <li>6am daily email report</li>
+          <li>Full trend history</li>
+          <li>Overtraining alerts</li>
+          <li>Weekly AI report</li>
+          <li>Performance Fingerprint</li>
+        </ul>
+        <button class="btn btn-md btn-white btn-full" onclick="openModal('signup')">Start free → $3/mo after</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Peak<em>ly</em></div>
+  <div class="footer-copy">© 2025 Peakly. Built for athletes who think.</div>
+  <div class="footer-links">
+    <a href="#">Privacy</a>
+    <a href="#">Terms</a>
+    <a href="#">Contact</a>
+  </div>
+</footer>
+
+<!-- AUTH MODAL -->
+<div class="modal-overlay" id="modalOverlay" onclick="bgClose(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <!-- SIGNUP -->
+    <div id="modalSignup">
+      <h2 class="h3" style="margin-bottom:6px;">Start your <em style="font-family:'Playfair Display',serif;font-style:italic;color:var(--ink-60)">7 days free.</em></h2>
+      <p class="body-sm" style="margin-bottom:24px;">No card required. Your fingerprint starts building from day one.</p>
+      <div class="field"><label>Your name</label><input type="text" id="signupName" placeholder="First name"></div>
+      <div class="field"><label>Email address</label><input type="email" id="signupEmail" placeholder="you@email.com"></div>
+      <div class="field"><label>Password</label><input type="password" id="signupPass" placeholder="Min. 6 characters"></div>
+      <button class="btn btn-md btn-dark btn-full" onclick="doSignup()" id="signupBtn">Create account →</button>
+      <p class="body-sm" style="text-align:center;margin-top:14px;">Already have an account? <a href="#" onclick="switchModal('login')" style="color:var(--ink);text-decoration:underline;">Sign in</a></p>
+      <div id="signupError" style="color:var(--red);font-size:13px;margin-top:10px;text-align:center;"></div>
+    </div>
+    <!-- LOGIN -->
+    <div id="modalLogin" style="display:none">
+      <h2 class="h3" style="margin-bottom:6px;">Welcome <em style="font-family:'Playfair Display',serif;font-style:italic;color:var(--ink-60)">back.</em></h2>
+      <p class="body-sm" style="margin-bottom:24px;">Sign in to see your score and today's directive.</p>
+      <div class="field"><label>Email address</label><input type="email" id="loginEmail" placeholder="you@email.com"></div>
+      <div class="field"><label>Password</label><input type="password" id="loginPass" placeholder="••••••••"></div>
+      <button class="btn btn-md btn-dark btn-full" onclick="doLogin()" id="loginBtn">Sign in →</button>
+      <p class="body-sm" style="text-align:center;margin-top:14px;">No account? <a href="#" onclick="switchModal('signup')" style="color:var(--ink);text-decoration:underline;">Start free</a></p>
+      <div id="loginError" style="color:var(--red);font-size:13px;margin-top:10px;text-align:center;"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { registerUser, loginUser, onAuthChange } from "./js/firebase.js";
+import { sendWelcomeEmail } from "./js/email.js";
+
+// ── NAV SCROLL ──
+window.addEventListener('scroll', () => {
+  document.getElementById('navbar').classList.toggle('scrolled', window.scrollY > 20);
+});
+
+// ── REVEAL ──
+const ro = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => ro.observe(el));
+
+// ── AUTH STATE ──
+onAuthChange(user => {
+  if (user) window.location.href = 'pages/dashboard.html';
+});
+
+// ── GLOBAL HELPERS ──
+window.smoothTo  = id => document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+window.openModal = type => {
+  document.getElementById('modalSignup').style.display = type === 'signup' ? 'block' : 'none';
+  document.getElementById('modalLogin').style.display  = type === 'login'  ? 'block' : 'none';
+  document.getElementById('modalOverlay').classList.add('open');
+};
+window.closeModal = () => document.getElementById('modalOverlay').classList.remove('open');
+window.bgClose    = e => { if (e.target === document.getElementById('modalOverlay')) window.closeModal(); };
+window.switchModal = type => window.openModal(type);
+window.toggleStep  = el => {
+  document.querySelectorAll('.how-step').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+};
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+window.heroStart = () => {
+  const email = document.getElementById('heroEmail').value.trim();
+  window.openModal('signup');
+  if (email) setTimeout(() => { document.getElementById('signupEmail').value = email; }, 80);
+};
+
+window.doSignup = async () => {
+  const btn   = document.getElementById('signupBtn');
+  const err   = document.getElementById('signupError');
+  const name  = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  const pass  = document.getElementById('signupPass').value;
+  err.textContent = '';
+  if (!name || !email || !pass) { err.textContent = 'Please fill in all fields.'; return; }
+  if (pass.length < 6) { err.textContent = 'Password must be at least 6 characters.'; return; }
+  btn.textContent = 'Creating account…'; btn.disabled = true;
+  try {
+    await registerUser(name, email, pass);
+    await sendWelcomeEmail({ name, email });
+    window.closeModal();
+    showToast('🎉 Welcome to Peakly! Redirecting…');
+    setTimeout(() => window.location.href = 'pages/dashboard.html', 1200);
+  } catch(e) {
+    err.textContent = e.code === 'auth/email-already-in-use' ? 'Email already registered. Sign in instead.' : e.message;
+    btn.textContent = 'Create account →'; btn.disabled = false;
+  }
+};
+
+window.doLogin = async () => {
+  const btn   = document.getElementById('loginBtn');
+  const err   = document.getElementById('loginError');
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass  = document.getElementById('loginPass').value;
+  err.textContent = '';
+  if (!email || !pass) { err.textContent = 'Please fill in all fields.'; return; }
+  btn.textContent = 'Signing in…'; btn.disabled = true;
+  try {
+    await loginUser(email, pass);
+    window.closeModal();
+    showToast('Welcome back! Redirecting…');
+    setTimeout(() => window.location.href = 'pages/dashboard.html', 1000);
+  } catch(e) {
+    err.textContent = 'Invalid email or password.';
+    btn.textContent = 'Sign in →'; btn.disabled = false;
+  }
+};
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') window.closeModal(); });
+</script>
+</body>
+</html>

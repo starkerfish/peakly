@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peakly — Performance Fingerprint</title>
+<link rel="stylesheet" href="../css/global.css">
+<style>
+body{background:var(--paper-2);}
+.app-shell{display:grid;grid-template-columns:240px 1fr;min-height:100vh;}
+.sidebar{background:var(--white);border-right:1px solid var(--paper-3);padding:28px 20px;display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;width:240px;z-index:50;}
+.sidebar-logo{font-family:'Playfair Display',serif;font-size:20px;color:var(--ink);padding:4px 12px 28px;border-bottom:1px solid var(--paper-3);margin-bottom:20px;}
+.sidebar-logo em{font-style:italic;color:var(--ink-60);}
+.sidebar-nav{list-style:none;display:flex;flex-direction:column;gap:2px;flex:1;}
+.sidebar-nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-sm);font-size:14px;font-weight:400;color:var(--ink-60);text-decoration:none;transition:all 0.15s;}
+.sidebar-nav a:hover{background:var(--paper-2);color:var(--ink);}
+.sidebar-nav a.active{background:var(--paper-2);color:var(--ink);font-weight:500;}
+.nav-icon{font-size:16px;width:20px;text-align:center;}
+.sidebar-user{padding:16px 12px;border-top:1px solid var(--paper-3);margin-top:auto;}
+.user-name{font-size:14px;font-weight:500;color:var(--ink);}
+.user-plan{font-size:12px;color:var(--ink-30);}
+.sidebar-user-row{display:flex;justify-content:space-between;align-items:center;}
+.btn-signout{font-size:12px;color:var(--ink-30);background:none;border:none;cursor:pointer;padding:4px;}
+.btn-signout:hover{color:var(--red);}
+.main{margin-left:240px;padding:40px;}
+.page-header{margin-bottom:36px;}
+.page-header h1{font-family:'Playfair Display',serif;font-size:28px;font-weight:400;letter-spacing:-0.5px;}
+.page-header p{font-size:14px;color:var(--ink-60);margin-top:4px;}
+
+/* locked state */
+.locked-card{background:var(--ink);border-radius:var(--r-lg);padding:56px;text-align:center;max-width:560px;margin:0 auto;}
+.locked-icon{font-size:40px;margin-bottom:24px;}
+.locked-title{font-family:'Playfair Display',serif;font-size:32px;font-weight:400;color:var(--white);letter-spacing:-0.5px;margin-bottom:12px;}
+.locked-sub{font-size:15px;font-weight:300;color:rgba(255,255,255,0.5);line-height:1.7;margin-bottom:32px;}
+.locked-progress{background:rgba(255,255,255,0.08);border-radius:var(--r);padding:20px;margin-bottom:28px;}
+.locked-progress-label{font-size:12px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,0.3);margin-bottom:12px;}
+.locked-progress-track{height:4px;background:rgba(255,255,255,0.1);border-radius:2px;overflow:hidden;margin-bottom:8px;}
+.locked-progress-fill{height:100%;background:rgba(255,255,255,0.5);border-radius:2px;transition:width 1s ease;}
+.locked-progress-text{font-size:13px;color:rgba(255,255,255,0.4);}
+
+/* fingerprint cards */
+.fp-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:860px;}
+.fp-card{background:var(--ink);border-radius:var(--r-lg);padding:28px;}
+.fp-card-label{font-size:10px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,0.3);margin-bottom:10px;}
+.fp-card-text{font-size:15px;font-weight:300;color:rgba(255,255,255,0.85);line-height:1.6;}
+.fp-card-text strong{font-weight:500;color:var(--white);}
+.fp-summary{background:var(--white);border:1px solid var(--paper-3);border-radius:var(--r-lg);padding:28px;margin-bottom:20px;max-width:860px;}
+.fp-summary-label{font-size:11px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--ink-30);margin-bottom:12px;}
+.fp-summary-text{font-size:16px;font-weight:300;color:var(--ink);line-height:1.7;}
+.regen-btn{margin-top:24px;}
+
+/* loading */
+.loading-fp{display:flex;flex-direction:column;align-items:center;gap:16px;padding:60px 0;text-align:center;}
+.loading-fp p{font-size:14px;color:var(--ink-60);}
+
+@media(max-width:1024px){.app-shell{grid-template-columns:1fr}.sidebar{display:none}.main{margin-left:0;padding:24px}}
+@media(max-width:600px){.fp-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-logo">Peak<em>ly</em></div>
+    <ul class="sidebar-nav">
+      <li><a href="dashboard.html"><span class="nav-icon">◉</span>Dashboard</a></li>
+      <li><a href="checkin.html"><span class="nav-icon">✎</span>Daily check-in</a></li>
+      <li><a href="history.html"><span class="nav-icon">◈</span>My history</a></li>
+      <li><a href="fingerprint.html" class="active"><span class="nav-icon">◆</span>Fingerprint</a></li>
+      <li><a href="weekly.html"><span class="nav-icon">◇</span>Weekly report</a></li>
+    </ul>
+    <div class="sidebar-user">
+      <div class="sidebar-user-row">
+        <div><div class="user-name" id="sidebarName">…</div><div class="user-plan" id="sidebarPlan">Free plan</div></div>
+        <button class="btn-signout" onclick="doSignout()">Sign out</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="page-header">
+      <h1>Performance <em style="font-family:'Playfair Display',serif;font-style:italic;color:var(--ink-60)">fingerprint.</em></h1>
+      <p>Your unique patterns. Visible only after 30 days of data.</p>
+    </div>
+
+    <div id="loadingState" style="display:flex;align-items:center;justify-content:center;min-height:40vh;"><div class="spinner"></div></div>
+
+    <!-- Locked -->
+    <div id="lockedState" style="display:none;">
+      <div class="locked-card">
+        <div class="locked-icon">◆</div>
+        <div class="locked-title">Your fingerprint is building.</div>
+        <div class="locked-sub">After 30 check-ins, Peakly has enough data to reveal your personal performance patterns — the ones no generic app can ever show you.</div>
+        <div class="locked-progress">
+          <div class="locked-progress-label">Progress</div>
+          <div class="locked-progress-track"><div class="locked-progress-fill" id="fpProgressFill" style="width:0%"></div></div>
+          <div class="locked-progress-text" id="fpProgressText">0 / 30 check-ins</div>
+        </div>
+        <button class="btn btn-md btn-white btn-full" onclick="window.location.href='checkin.html'">Do today's check-in →</button>
+      </div>
+    </div>
+
+    <!-- Generating -->
+    <div id="generatingState" style="display:none;">
+      <div class="loading-fp">
+        <div class="spinner"></div>
+        <p>Gemini is analysing your 30 days of data…<br>This takes about 10 seconds.</p>
+      </div>
+    </div>
+
+    <!-- Unlocked -->
+    <div id="unlockedState" style="display:none;">
+      <div class="fp-summary" id="fpSummary"></div>
+      <div class="fp-grid" id="fpGrid"></div>
+      <button class="btn btn-md btn-outline regen-btn" onclick="regenerate()">↻ Regenerate fingerprint</button>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import { onAuthChange, getUserProfile, getRecentCheckins, logoutUser } from "../js/firebase.js";
+import { generateFingerprint } from "../js/gemini.js";
+
+let globalCheckins = [];
+let globalUser     = null;
+
+onAuthChange(async user => {
+  if (!user) { window.location.href='../index.html'; return; }
+  globalUser = user;
+  const [profile, checkins] = await Promise.all([getUserProfile(user.uid), getRecentCheckins(user.uid, 60)]);
+  globalCheckins = checkins;
+  document.getElementById('sidebarName').textContent = user.displayName||'Athlete';
+  document.getElementById('sidebarPlan').textContent = profile?.plan==='pro'?'Pro plan ✓':'Free plan';
+  document.getElementById('loadingState').style.display = 'none';
+
+  const count = checkins.length;
+  if (count < 30) {
+    document.getElementById('lockedState').style.display = 'block';
+    document.getElementById('fpProgressFill').style.width = `${(count/30)*100}%`;
+    document.getElementById('fpProgressText').textContent = `${count} / 30 check-ins`;
+    return;
+  }
+  await renderFingerprint(checkins, user.displayName||'Athlete');
+});
+
+async function renderFingerprint(checkins, name) {
+  document.getElementById('generatingState').style.display = 'block';
+  const fp = await generateFingerprint(checkins, name);
+  document.getElementById('generatingState').style.display = 'none';
+
+  if (!fp) {
+    document.getElementById('lockedState').style.display = 'block';
+    document.getElementById('fpProgressText').textContent = 'Error generating fingerprint. Try again.';
+    return;
+  }
+
+  document.getElementById('unlockedState').style.display = 'block';
+  document.getElementById('fpSummary').innerHTML = `
+    <div class="fp-summary-label">Your fingerprint summary</div>
+    <div class="fp-summary-text">${fp.summary||'—'}</div>`;
+
+  const cards = [
+    { label:'Peak window',            text: fp.peak_window },
+    { label:'Crash pattern',          text: fp.crash_pattern },
+    { label:'Recovery signature',     text: fp.recovery_signature },
+    { label:'Nutrition correlation',  text: fp.nutrition_link },
+    { label:'Strength pattern',       text: fp.strength_pattern }
+  ].filter(c => c.text);
+
+  document.getElementById('fpGrid').innerHTML = cards.map(c => `
+    <div class="fp-card">
+      <div class="fp-card-label">${c.label}</div>
+      <div class="fp-card-text">${c.text}</div>
+    </div>`).join('');
+}
+
+window.regenerate = async () => {
+  document.getElementById('unlockedState').style.display   = 'none';
+  await renderFingerprint(globalCheckins, globalUser.displayName||'Athlete');
+};
+
+window.doSignout = async () => { await logoutUser(); window.location.href='../index.html'; };
+</script>
+</body>
+</html>

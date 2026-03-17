@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peakly — Daily Check-in</title>
+<link rel="stylesheet" href="../css/global.css">
+<style>
+body { background: var(--paper-2); }
+.app-shell { display:grid; grid-template-columns:240px 1fr; min-height:100vh; }
+.sidebar { background:var(--white); border-right:1px solid var(--paper-3); padding:28px 20px; display:flex; flex-direction:column; position:fixed; top:0;left:0;bottom:0; width:240px; z-index:50; }
+.sidebar-logo { font-family:'Playfair Display',serif; font-size:20px; color:var(--ink); padding:4px 12px 28px; border-bottom:1px solid var(--paper-3); margin-bottom:20px; }
+.sidebar-logo em { font-style:italic; color:var(--ink-60); }
+.sidebar-nav { list-style:none; display:flex; flex-direction:column; gap:2px; flex:1; }
+.sidebar-nav a { display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-sm);font-size:14px;font-weight:400;color:var(--ink-60);text-decoration:none;transition:all 0.15s; }
+.sidebar-nav a:hover { background:var(--paper-2); color:var(--ink); }
+.sidebar-nav a.active { background:var(--paper-2); color:var(--ink); font-weight:500; }
+.nav-icon { font-size:16px; width:20px; text-align:center; }
+.sidebar-user { padding:16px 12px; border-top:1px solid var(--paper-3); margin-top:auto; }
+.user-name { font-size:14px;font-weight:500;color:var(--ink); }
+.user-plan { font-size:12px;color:var(--ink-30); }
+.sidebar-user-row { display:flex;justify-content:space-between;align-items:center; }
+.btn-signout { font-size:12px;color:var(--ink-30);background:none;border:none;cursor:pointer;padding:4px; }
+.btn-signout:hover { color:var(--red); }
+.main { margin-left:240px; padding:40px; }
+
+/* ── CHECK-IN FLOW ── */
+.checkin-shell { max-width:580px; margin:0 auto; }
+.ci-header { margin-bottom:32px; }
+.ci-header h1 { font-family:'Playfair Display',serif;font-size:28px;font-weight:400;letter-spacing:-0.5px;margin-bottom:4px; }
+.ci-header p  { font-size:14px;color:var(--ink-60);font-weight:300; }
+
+.progress-wrap { margin-bottom:28px; }
+.progress-top { display:flex;justify-content:space-between;margin-bottom:8px; }
+.progress-step-label { font-size:12px;color:var(--ink-30); }
+.progress-track { height:2px;background:var(--paper-3);border-radius:2px;overflow:hidden; }
+.progress-fill  { height:100%;background:var(--ink);border-radius:2px;transition:width 0.4s ease; }
+
+/* Q card */
+.q-card { background:var(--white);border:1px solid var(--paper-3);border-radius:var(--r-lg);padding:36px;min-height:260px;display:flex;flex-direction:column;justify-content:space-between; }
+.q-text { font-family:'Playfair Display',serif;font-size:24px;font-weight:400;line-height:1.25;letter-spacing:-0.5px;margin-bottom:28px; }
+.q-text em { font-style:italic;color:var(--ink-60); }
+
+/* SLIDER */
+.q-slider-group { display:flex;flex-direction:column;gap:10px; }
+.slider-display  { text-align:center;margin-bottom:4px; }
+.slider-val      { font-family:'Playfair Display',serif;font-size:48px;font-weight:400;letter-spacing:-2px;line-height:1; }
+.slider-desc     { font-size:13px;color:var(--ink-60);min-height:18px; }
+.q-slider {
+  -webkit-appearance:none; width:100%; height:4px;
+  background:var(--paper-3); border-radius:2px; outline:none; cursor:pointer;
+}
+.q-slider::-webkit-slider-thumb {
+  -webkit-appearance:none; width:24px;height:24px;border-radius:50%;
+  background:var(--ink);cursor:pointer;
+  box-shadow:0 2px 8px rgba(14,14,12,0.18);
+  transition:transform 0.15s;
+}
+.q-slider::-webkit-slider-thumb:hover { transform:scale(1.1); }
+.slider-labels { display:flex;justify-content:space-between;font-size:12px;color:var(--ink-30);margin-top:2px; }
+
+/* OPTIONS */
+.q-options { display:grid;grid-template-columns:1fr 1fr;gap:10px; }
+.q-option {
+  padding:14px 16px; background:var(--paper); border:1px solid var(--paper-3);
+  border-radius:var(--r-sm); font-family:'Outfit',sans-serif;font-size:14px;
+  color:var(--ink-60); cursor:pointer; text-align:left;
+  transition:all 0.15s;
+}
+.q-option:hover { border-color:var(--ink-30);color:var(--ink); }
+.q-option.selected { border-color:var(--ink);background:var(--ink);color:var(--white); }
+
+/* NAV */
+.q-nav { display:flex;justify-content:space-between;align-items:center;margin-top:16px; }
+.btn-back-q { font-size:14px;color:var(--ink-30);background:none;border:none;cursor:pointer;padding:10px 0;transition:color 0.2s; }
+.btn-back-q:hover { color:var(--ink); }
+
+/* RESULT */
+.result-wrap { display:none; }
+.result-wrap.show { display:block; }
+.result-loading { display:flex;flex-direction:column;align-items:center;gap:14px;padding:60px 0;text-align:center; }
+.result-loading p { font-size:14px;color:var(--ink-60);font-weight:300; }
+.result-card { background:var(--white);border:1px solid var(--paper-3);border-radius:var(--r-lg);padding:40px;text-align:center; }
+.result-big { font-family:'Playfair Display',serif;font-size:96px;font-weight:400;letter-spacing:-4px;line-height:1;color:var(--ink); }
+.result-big.great { color:var(--accent); }
+.result-big.okay  { color:var(--amber); }
+.result-big.low   { color:var(--red); }
+.result-status { font-size:12px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--ink-30);margin-top:6px;margin-bottom:28px; }
+.result-directive { background:var(--paper);border:1px solid var(--paper-3);border-radius:var(--r);padding:20px 22px;text-align:left;margin-bottom:20px; }
+.result-directive-label { font-size:10px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--ink-30);margin-bottom:8px; }
+.result-directive-text  { font-size:16px;color:var(--ink);line-height:1.6;font-weight:300; }
+.result-warning { background:var(--amber-light);border:1px solid rgba(194,107,26,0.2);border-left:3px solid var(--amber);border-radius:var(--r);padding:14px 16px;text-align:left;margin-bottom:20px; }
+.result-warning-label { font-size:10px;font-weight:500;letter-spacing:2px;text-transform:uppercase;color:var(--amber);margin-bottom:5px; }
+.result-warning-text  { font-size:14px;color:var(--ink);line-height:1.5; }
+.result-metrics { display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:24px; }
+.rm { background:var(--paper);border:1px solid var(--paper-3);border-radius:var(--r-sm);padding:14px;text-align:center; }
+.rm-val  { font-family:'Playfair Display',serif;font-size:22px;font-weight:400;display:block;margin-bottom:2px; }
+.rm-name { font-size:11px;color:var(--ink-30); }
+.result-actions { display:flex;gap:10px;margin-top:8px; }
+
+@media(max-width:1024px) { .app-shell{grid-template-columns:1fr} .sidebar{display:none} .main{margin-left:0;padding:24px} }
+@media(max-width:600px) { .q-options{grid-template-columns:1fr} .result-metrics{grid-template-columns:1fr 1fr} }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-logo">Peak<em>ly</em></div>
+    <ul class="sidebar-nav">
+      <li><a href="dashboard.html"><span class="nav-icon">◉</span>Dashboard</a></li>
+      <li><a href="checkin.html" class="active"><span class="nav-icon">✎</span>Daily check-in</a></li>
+      <li><a href="history.html"><span class="nav-icon">◈</span>My history</a></li>
+      <li><a href="fingerprint.html"><span class="nav-icon">◆</span>Fingerprint</a></li>
+      <li><a href="weekly.html"><span class="nav-icon">◇</span>Weekly report</a></li>
+    </ul>
+    <div class="sidebar-user">
+      <div class="sidebar-user-row">
+        <div><div class="user-name" id="sidebarName">…</div><div class="user-plan" id="sidebarPlan">Free plan</div></div>
+        <button class="btn-signout" onclick="doSignout()">Sign out</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="checkin-shell">
+
+      <!-- Loading -->
+      <div id="authLoading" style="display:flex;align-items:center;justify-content:center;min-height:50vh;">
+        <div class="spinner"></div>
+      </div>
+
+      <!-- Already done today -->
+      <div id="alreadyDone" style="display:none;">
+        <div class="ci-header"><h1>Check-in <em style="font-family:'Playfair Display',serif;font-style:italic;color:var(--ink-60)">complete.</em></h1><p>You've already checked in today. Come back tomorrow.</p></div>
+        <div class="card" id="todayResultCard"></div>
+        <div style="margin-top:16px;display:flex;gap:10px;">
+          <button class="btn btn-md btn-dark" onclick="window.location.href='dashboard.html'">← Dashboard</button>
+          <button class="btn btn-md btn-outline" onclick="window.location.href='history.html'">View history</button>
+        </div>
+      </div>
+
+      <!-- Paywall -->
+      <div id="paywallBlock" style="display:none;">
+        <div class="ci-header"><h1>Trial <em style="font-family:'Playfair Display',serif;font-style:italic;color:var(--ink-60)">ended.</em></h1><p>Your 7-day free trial is over. Upgrade to keep your streak going.</p></div>
+        <div class="card" style="text-align:center;padding:40px;">
+          <div style="font-family:'Playfair Display',serif;font-size:48px;font-weight:400;letter-spacing:-2px;margin-bottom:8px;">$3<span style="font-size:18px;color:var(--ink-60)">/mo</span></div>
+          <p style="color:var(--ink-60);font-size:14px;margin-bottom:24px;">Unlock daily scores, 6am emails, overtraining alerts, and your Performance Fingerprint.</p>
+          <button class="btn btn-lg btn-dark btn-full" onclick="window.location.href='../index.html#pricing'">Upgrade to Pro →</button>
+        </div>
+      </div>
+
+      <!-- Check-in form -->
+      <div id="checkinFlow" style="display:none;">
+        <div class="ci-header">
+          <h1>Daily <em style="font-family:'Playfair Display',serif;font-style:italic;color:var(--ink-60)">check-in.</em></h1>
+          <p>8 questions · Under 60 seconds · Your score at the end.</p>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-top">
+            <span class="progress-step-label" id="stepLabel">Question 1 of 8</span>
+            <span class="progress-step-label" id="stepPct">12%</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progressFill" style="width:12.5%"></div></div>
+        </div>
+        <div class="q-card" id="qCard"></div>
+        <div class="q-nav">
+          <button class="btn-back-q" id="backBtn" style="visibility:hidden" onclick="prevQ()">← Back</button>
+          <button class="btn btn-md btn-dark" id="nextBtn" onclick="nextQ()">Continue →</button>
+        </div>
+      </div>
+
+      <!-- Result -->
+      <div class="result-wrap" id="resultWrap">
+        <div class="result-loading" id="resultLoading">
+          <div class="spinner"></div>
+          <p>Gemini is analysing your inputs…</p>
+        </div>
+        <div id="resultContent" style="display:none;">
+          <div class="result-card">
+            <div class="result-big" id="resultBig">—</div>
+            <div class="result-status" id="resultStatus">—</div>
+            <div class="result-directive">
+              <div class="result-directive-label">Today's directive</div>
+              <div class="result-directive-text" id="resultDirective">—</div>
+            </div>
+            <div class="result-warning" id="resultWarning" style="display:none">
+              <div class="result-warning-label">⚠ Overtraining alert</div>
+              <div class="result-warning-text" id="resultWarningText"></div>
+            </div>
+            <div class="result-metrics" id="resultMetrics"></div>
+            <div class="result-actions">
+              <button class="btn btn-md btn-dark" onclick="window.location.href='dashboard.html'" style="flex:1">← Dashboard</button>
+              <button class="btn btn-md btn-outline" onclick="window.location.href='history.html'" style="flex:1">View history</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { onAuthChange, getUserProfile, getTodayCheckin, saveCheckin, getRecentCheckins } from "../js/firebase.js";
+import { generateDailyScore }   from "../js/gemini.js";
+import { sendDailyReport }      from "../js/email.js";
+import { FREE_CHECKIN_LIMIT }   from "../js/config.js";
+
+let currentUser = null;
+let currentStep = 0;
+const answers   = {};
+
+const QUESTIONS = [
+  { id:'sleep',      type:'slider', text:'How did you sleep <em>last night?</em>',           min:1, max:10, labels:['Terrible','Perfect'], descs:['','Couldn\'t sleep','Very poor','Poor','Below average','Average','Decent','Good','Very good','Great','Perfect'] },
+  { id:'soreness',   type:'slider', text:'How sore is your body <em>right now?</em>',        min:1, max:10, labels:['No soreness','Extremely sore'], descs:['','Completely fresh','Barely noticeable','Mild','Moderate','Noticeable','Significant','Heavy','Very heavy','Severe','Can barely move'] },
+  { id:'motivation', type:'slider', text:'How motivated are you to <em>train today?</em>',   min:1, max:10, labels:['Zero drive','Ready to destroy'], descs:['','None at all','Very low','Low','Below average','Neutral','Slightly up','Motivated','Strong drive','Very pumped','Locked in'] },
+  { id:'mood',       type:'options', text:'How is your <em>mental state</em> today?',        options:['🧠 Sharp and focused','😐 Neutral — just okay','😤 Stressed or anxious','😴 Foggy and tired'] },
+  { id:'nutrition',  type:'slider', text:'How well did you eat <em>yesterday?</em>',         min:1, max:10, labels:['Terrible','Perfect nutrition'], descs:['','Skipped meals','Barely ate','Very poor','Below target','Average','Decent','Good','Very good','Excellent','Perfect'] },
+  { id:'hrv',        type:'options', text:'How does your <em>heart feel</em> waking up?',    options:['💚 Calm and recovered','💛 Slightly elevated','🧡 Noticeably higher','❤️ Racing / uneasy'] },
+  { id:'stress',     type:'slider', text:'What is your <em>stress level</em> today?',        min:1, max:10, labels:['Completely relaxed','Overwhelmed'], descs:['','At ease','Very relaxed','Relaxed','Slight pressure','Moderate','Noticeable','High','Very high','Near overwhelm','Overwhelmed'] },
+  { id:'lastSession',type:'options', text:'How did your <em>last training session</em> go?', options:['🔥 Crushed it — PR territory','✅ Solid session','😑 Mediocre — off day','❌ Skipped or abandoned'] }
+];
+
+function showToast(m) { const t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),2800); }
+
+function renderQ() {
+  const q    = QUESTIONS[currentStep];
+  const total = QUESTIONS.length;
+  const pct  = Math.round(((currentStep+1)/total)*100);
+  document.getElementById('stepLabel').textContent   = `Question ${currentStep+1} of ${total}`;
+  document.getElementById('stepPct').textContent     = `${pct}%`;
+  document.getElementById('progressFill').style.width= `${pct}%`;
+  document.getElementById('backBtn').style.visibility= currentStep===0 ? 'hidden':'visible';
+  document.getElementById('nextBtn').textContent     = currentStep===total-1 ? 'Get my score →' : 'Continue →';
+
+  const card = document.getElementById('qCard');
+  if (q.type === 'slider') {
+    const val = answers[q.id] ?? 5;
+    answers[q.id] = val;
+    document.getElementById('nextBtn').disabled = false;
+    card.innerHTML = `
+      <div class="q-text">${q.text}</div>
+      <div class="q-slider-group">
+        <div class="slider-display">
+          <div class="slider-val" id="sVal">${val}</div>
+          <div class="slider-desc" id="sDesc">${q.descs[val]}</div>
+        </div>
+        <input type="range" class="q-slider" min="${q.min}" max="${q.max}" value="${val}" id="qRange"
+          oninput="window._updateSlider(this.value,'${q.id}',${JSON.stringify(q.descs)})">
+        <div class="slider-labels"><span>${q.labels[0]}</span><span>${q.labels[1]}</span></div>
+      </div>`;
+  } else {
+    const saved = answers[q.id];
+    document.getElementById('nextBtn').disabled = saved === undefined;
+    card.innerHTML = `
+      <div class="q-text">${q.text}</div>
+      <div class="q-options">
+        ${q.options.map((o,i) => `<button class="q-option${saved===i?' selected':''}" onclick="window._selectOpt(${i},'${q.id}',this)">${o}</button>`).join('')}
+      </div>`;
+  }
+}
+
+window._updateSlider = (val, id, descs) => {
+  answers[id] = parseInt(val);
+  document.getElementById('sVal').textContent  = val;
+  document.getElementById('sDesc').textContent = descs[val];
+};
+
+window._selectOpt = (idx, id, el) => {
+  answers[id] = idx;
+  el.closest('.q-options').querySelectorAll('.q-option').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('nextBtn').disabled = false;
+};
+
+window.nextQ = () => {
+  if (currentStep < QUESTIONS.length - 1) { currentStep++; renderQ(); }
+  else showResult();
+};
+window.prevQ = () => { if (currentStep > 0) { currentStep--; renderQ(); } };
+
+async function showResult() {
+  document.getElementById('checkinFlow').style.display = 'none';
+  const rw = document.getElementById('resultWrap');
+  rw.classList.add('show');
+
+  const moodMap    = ['Sharp and focused','Neutral — just okay','Stressed or anxious','Foggy and tired'];
+  const hrvMap     = ['Calm and recovered','Slightly elevated','Noticeably higher','Racing / uneasy'];
+  const sessionMap = ['Crushed it — PR territory','Solid session','Mediocre — off day','Skipped or abandoned'];
+
+  const inputs = {
+    sleep:       answers.sleep       ?? 5,
+    soreness:    answers.soreness    ?? 5,
+    motivation:  answers.motivation  ?? 5,
+    mood:        moodMap[answers.mood ?? 1],
+    nutrition:   answers.nutrition   ?? 5,
+    hrv:         hrvMap[answers.hrv  ?? 0],
+    stress:      answers.stress      ?? 5,
+    lastSession: sessionMap[answers.lastSession ?? 1]
+  };
+
+  const result = await generateDailyScore(inputs);
+
+  // Save to Firestore
+  const checkinData = { ...inputs, ...result, score: result.score };
+  await saveCheckin(currentUser.uid, checkinData);
+
+  // Send email
+  try {
+    const profile = await import('../js/firebase.js').then(m => m.getUserProfile(currentUser.uid));
+    const recentCheckins = await import('../js/firebase.js').then(m => m.getRecentCheckins(currentUser.uid, 30));
+    const count = recentCheckins.length;
+    const peakWindow = count >= 30 ? 'Check your fingerprint page' : `Day ${count}/30 — builds after day 30`;
+    await sendDailyReport({
+      name:        currentUser.displayName || 'Athlete',
+      email:       currentUser.email,
+      score:       result.score,
+      status:      result.status,
+      directive:   result.directive,
+      alert:       result.warning,
+      weeklyTip:   'Stay consistent. Every check-in builds your fingerprint.',
+      peakWindow
+    });
+  } catch(e) { console.warn('Email send failed:', e); }
+
+  // Render result
+  document.getElementById('resultLoading').style.display  = 'none';
+  document.getElementById('resultContent').style.display  = 'block';
+
+  const bigEl = document.getElementById('resultBig');
+  bigEl.textContent = result.score;
+  bigEl.className   = `result-big ${result.score >= 75 ? 'great' : result.score >= 50 ? 'okay' : 'low'}`;
+  document.getElementById('resultStatus').textContent    = result.status;
+  document.getElementById('resultDirective').textContent = result.directive;
+
+  if (result.warning) {
+    document.getElementById('resultWarning').style.display    = 'block';
+    document.getElementById('resultWarningText').textContent  = result.warning;
+  }
+
+  document.getElementById('resultMetrics').innerHTML = [
+    { name:'Sleep',      val:`${inputs.sleep}/10` },
+    { name:'Soreness',   val:`${inputs.soreness}/10` },
+    { name:'Motivation', val:`${inputs.motivation}/10` },
+    { name:'Nutrition',  val:`${inputs.nutrition}/10` }
+  ].map(m => `<div class="rm"><span class="rm-val">${m.val}</span><span class="rm-name">${m.name}</span></div>`).join('');
+}
+
+onAuthChange(async user => {
+  if (!user) { window.location.href = '../index.html'; return; }
+  currentUser = user;
+  document.getElementById('sidebarName').textContent = user.displayName || 'Athlete';
+
+  const [profile, todayCheckin] = await Promise.all([
+    getUserProfile(user.uid),
+    getTodayCheckin(user.uid)
+  ]);
+
+  document.getElementById('sidebarPlan').textContent = profile?.plan === 'pro' ? 'Pro plan ✓' : 'Free plan';
+  document.getElementById('authLoading').style.display = 'none';
+
+  // Paywall check
+  const count = profile?.checkinCount || 0;
+  if (count >= FREE_CHECKIN_LIMIT && profile?.plan !== 'pro') {
+    document.getElementById('paywallBlock').style.display = 'block'; return;
+  }
+
+  // Already checked in today
+  if (todayCheckin) {
+    document.getElementById('alreadyDone').style.display = 'block';
+    document.getElementById('todayResultCard').innerHTML = `
+      <div style="display:flex;align-items:center;gap:20px;padding:8px 0;">
+        <div style="text-align:center;min-width:80px;">
+          <div style="font-family:'Playfair Display',serif;font-size:52px;font-weight:400;letter-spacing:-2px;color:${todayCheckin.score>=75?'var(--accent)':todayCheckin.score>=50?'var(--amber)':'var(--red)'};line-height:1">${todayCheckin.score}</div>
+          <div style="font-size:11px;color:var(--ink-30);letter-spacing:1px;text-transform:uppercase;margin-top:4px;">${todayCheckin.status}</div>
+        </div>
+        <div style="flex:1;border-left:1px solid var(--paper-3);padding-left:20px;">
+          <div style="font-size:11px;font-weight:500;letter-spacing:1.5px;text-transform:uppercase;color:var(--ink-30);margin-bottom:6px;">Today's directive</div>
+          <div style="font-size:14px;color:var(--ink);line-height:1.55;font-weight:300;">${todayCheckin.directive}</div>
+        </div>
+      </div>`;
+    return;
+  }
+
+  document.getElementById('checkinFlow').style.display = 'block';
+  renderQ();
+});
+
+window.doSignout = async () => {
+  const { logoutUser } = await import('../js/firebase.js');
+  await logoutUser();
+  window.location.href = '../index.html';
+};
+</script>
+</body>
+</html>

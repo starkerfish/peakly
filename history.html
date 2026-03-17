@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peakly — My History</title>
+<link rel="stylesheet" href="../css/global.css">
+<style>
+body { background:var(--paper-2); }
+.app-shell { display:grid; grid-template-columns:240px 1fr; min-height:100vh; }
+.sidebar { background:var(--white); border-right:1px solid var(--paper-3); padding:28px 20px; display:flex; flex-direction:column; position:fixed; top:0;left:0;bottom:0; width:240px; z-index:50; }
+.sidebar-logo { font-family:'Playfair Display',serif; font-size:20px; color:var(--ink); padding:4px 12px 28px; border-bottom:1px solid var(--paper-3); margin-bottom:20px; }
+.sidebar-logo em { font-style:italic; color:var(--ink-60); }
+.sidebar-nav { list-style:none; display:flex; flex-direction:column; gap:2px; flex:1; }
+.sidebar-nav a { display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-sm);font-size:14px;font-weight:400;color:var(--ink-60);text-decoration:none;transition:all 0.15s; }
+.sidebar-nav a:hover { background:var(--paper-2); color:var(--ink); }
+.sidebar-nav a.active { background:var(--paper-2); color:var(--ink); font-weight:500; }
+.nav-icon { font-size:16px; width:20px; text-align:center; }
+.sidebar-user { padding:16px 12px; border-top:1px solid var(--paper-3); margin-top:auto; }
+.user-name { font-size:14px;font-weight:500;color:var(--ink); }
+.user-plan { font-size:12px;color:var(--ink-30); }
+.sidebar-user-row { display:flex;justify-content:space-between;align-items:center; }
+.btn-signout { font-size:12px;color:var(--ink-30);background:none;border:none;cursor:pointer;padding:4px; }
+.btn-signout:hover { color:var(--red); }
+.main { margin-left:240px; padding:40px; }
+.page-header { margin-bottom:32px; }
+.page-header h1 { font-family:'Playfair Display',serif;font-size:28px;font-weight:400;letter-spacing:-0.5px; }
+.page-header p { font-size:14px;color:var(--ink-60);margin-top:4px; }
+
+/* ── HISTORY ── */
+.history-layout { display:grid; grid-template-columns:1fr 320px; gap:24px; }
+
+/* score chart */
+.chart-card { background:var(--white); border:1px solid var(--paper-3); border-radius:var(--r-lg); padding:28px; }
+.chart-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
+.chart-title  { font-size:16px; font-weight:500; }
+.chart-legend { display:flex; gap:16px; font-size:12px; color:var(--ink-60); }
+.legend-dot   { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; }
+.score-chart  { display:flex; align-items:flex-end; gap:8px; height:120px; overflow-x:auto; padding-bottom:4px; }
+.bar-col { display:flex; flex-direction:column; align-items:center; gap:4px; min-width:32px; flex-shrink:0; }
+.bar-col .bar { width:100%; border-radius:4px 4px 0 0; min-height:4px; cursor:pointer; transition:opacity 0.2s; }
+.bar-col .bar:hover { opacity:0.7; }
+.bar-col .bar-label { font-size:10px; color:var(--ink-30); white-space:nowrap; }
+.bar-col .bar-score { font-size:10px; font-weight:500; color:var(--ink-60); }
+
+/* checkin list */
+.checkin-list { display:flex; flex-direction:column; gap:12px; margin-top:24px; }
+.ci-row { background:var(--white); border:1px solid var(--paper-3); border-radius:var(--r); padding:18px 20px; display:grid; grid-template-columns:60px 1fr auto; gap:16px; align-items:center; cursor:pointer; transition:box-shadow 0.15s; }
+.ci-row:hover { box-shadow:0 4px 16px rgba(14,14,12,0.06); }
+.ci-score { font-family:'Playfair Display',serif; font-size:28px; font-weight:400; letter-spacing:-1px; line-height:1; }
+.ci-score.g { color:var(--accent); }
+.ci-score.a { color:var(--amber); }
+.ci-score.r { color:var(--red); }
+.ci-info {}
+.ci-date     { font-size:13px; font-weight:500; color:var(--ink); }
+.ci-directive { font-size:13px; color:var(--ink-60); font-weight:300; margin-top:2px; line-height:1.4; }
+.ci-badge    { align-self:flex-start; }
+
+/* summary cards */
+.summary-cards { display:flex; flex-direction:column; gap:14px; }
+.sum-card { background:var(--white); border:1px solid var(--paper-3); border-radius:var(--r-lg); padding:22px; }
+.sum-card-label { font-size:11px; font-weight:500; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink-30); margin-bottom:8px; }
+.sum-card-val   { font-family:'Playfair Display',serif; font-size:36px; font-weight:400; letter-spacing:-1.5px; }
+.sum-card-sub   { font-size:13px; color:var(--ink-60); font-weight:300; margin-top:2px; }
+.avg-label { font-size:12px; font-weight:500; letter-spacing:1px; text-transform:uppercase; color:var(--ink-30); margin:16px 0 10px; }
+.avg-row { display:flex; justify-content:space-between; align-items:center; font-size:13px; padding:8px 0; border-bottom:1px solid var(--paper-3); }
+.avg-row:last-child { border-bottom:none; }
+.avg-row-name { color:var(--ink-60); font-weight:300; }
+.avg-row-val  { font-weight:500; }
+
+.empty-state { text-align:center; padding:60px 24px; }
+.empty-state h3 { font-family:'Playfair Display',serif; font-size:22px; font-weight:400; margin-bottom:8px; }
+.empty-state p  { font-size:14px; color:var(--ink-60); margin-bottom:24px; }
+
+@media(max-width:1024px){ .app-shell{grid-template-columns:1fr} .sidebar{display:none} .main{margin-left:0;padding:24px} .history-layout{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="sidebar-logo">Peak<em>ly</em></div>
+    <ul class="sidebar-nav">
+      <li><a href="dashboard.html"><span class="nav-icon">◉</span>Dashboard</a></li>
+      <li><a href="checkin.html"><span class="nav-icon">✎</span>Daily check-in</a></li>
+      <li><a href="history.html" class="active"><span class="nav-icon">◈</span>My history</a></li>
+      <li><a href="fingerprint.html"><span class="nav-icon">◆</span>Fingerprint</a></li>
+      <li><a href="weekly.html"><span class="nav-icon">◇</span>Weekly report</a></li>
+    </ul>
+    <div class="sidebar-user">
+      <div class="sidebar-user-row">
+        <div><div class="user-name" id="sidebarName">…</div><div class="user-plan" id="sidebarPlan">Free plan</div></div>
+        <button class="btn-signout" onclick="doSignout()">Sign out</button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="page-header">
+      <h1>My <em style="font-family:'Playfair Display',serif;font-style:italic;color:var(--ink-60)">history.</em></h1>
+      <p>Every check-in. Every score. Every pattern.</p>
+    </div>
+
+    <div id="loadingState" style="display:flex;align-items:center;justify-content:center;min-height:40vh;"><div class="spinner"></div></div>
+    <div id="emptyState" class="empty-state" style="display:none;">
+      <h3>No check-ins yet.</h3>
+      <p>Complete your first daily check-in to start building your history.</p>
+      <button class="btn btn-md btn-dark" onclick="window.location.href='checkin.html'">Start first check-in →</button>
+    </div>
+
+    <div id="historyContent" style="display:none;">
+      <div class="history-layout">
+        <div>
+          <!-- Score chart -->
+          <div class="chart-card">
+            <div class="chart-header">
+              <span class="chart-title">Score trend</span>
+              <div class="chart-legend">
+                <span><span class="legend-dot" style="background:var(--accent)"></span>High (75+)</span>
+                <span><span class="legend-dot" style="background:var(--amber)"></span>Mid (50–74)</span>
+                <span><span class="legend-dot" style="background:var(--red)"></span>Low (&lt;50)</span>
+              </div>
+            </div>
+            <div class="score-chart" id="scoreChart"></div>
+          </div>
+
+          <!-- Checkin list -->
+          <div class="checkin-list" id="checkinList"></div>
+        </div>
+
+        <!-- Summary sidebar -->
+        <div class="summary-cards" id="summarySide"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script type="module">
+import { onAuthChange, getUserProfile, getRecentCheckins, logoutUser } from "../js/firebase.js";
+
+const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function scoreClass(s) { return s>=75?'g':s>=50?'a':'r'; }
+function scoreColor(s) { return s>=75?'var(--accent)':s>=50?'var(--amber)':'var(--red)'; }
+function statusBadge(s) {
+  if (s>=75) return '<span class="badge badge-green">Peak</span>';
+  if (s>=50) return '<span class="badge badge-amber">Build</span>';
+  return '<span class="badge badge-red">Recovery</span>';
+}
+function formatDate(ts) {
+  if (!ts) return '—';
+  const d = ts.toDate ? ts.toDate() : new Date(ts);
+  return `${days[d.getDay()]}, ${months[d.getMonth()]} ${d.getDate()}`;
+}
+
+onAuthChange(async user => {
+  if (!user) { window.location.href='../index.html'; return; }
+  const [profile, checkins] = await Promise.all([getUserProfile(user.uid), getRecentCheckins(user.uid, 60)]);
+  document.getElementById('sidebarName').textContent = user.displayName||'Athlete';
+  document.getElementById('sidebarPlan').textContent = profile?.plan==='pro'?'Pro plan ✓':'Free plan';
+  document.getElementById('loadingState').style.display='none';
+
+  if (!checkins || checkins.length===0) { document.getElementById('emptyState').style.display='block'; return; }
+  document.getElementById('historyContent').style.display='block';
+
+  // Score chart
+  const chartData = checkins.slice(0,30).reverse();
+  const maxScore  = 100;
+  document.getElementById('scoreChart').innerHTML = chartData.map(c => {
+    const d   = c.createdAt?.toDate ? c.createdAt.toDate() : new Date();
+    const pct = (c.score / maxScore) * 100;
+    return `<div class="bar-col">
+      <span class="bar-score">${c.score}</span>
+      <div class="bar" style="height:${pct}px;background:${scoreColor(c.score)}" title="${c.score} on ${formatDate(c.createdAt)}"></div>
+      <span class="bar-label">${days[d.getDay()]}</span>
+    </div>`;
+  }).join('');
+
+  // Checkin list
+  document.getElementById('checkinList').innerHTML = checkins.map(c => `
+    <div class="ci-row">
+      <div class="ci-score ${scoreClass(c.score)}">${c.score}</div>
+      <div class="ci-info">
+        <div class="ci-date">${formatDate(c.createdAt)}</div>
+        <div class="ci-directive">${c.directive||c.status||'—'}</div>
+      </div>
+      <div class="ci-badge">${statusBadge(c.score)}</div>
+    </div>`).join('');
+
+  // Summary
+  const avgScore = Math.round(checkins.reduce((a,c)=>a+c.score,0)/checkins.length);
+  const avgSleep = (checkins.reduce((a,c)=>a+(c.sleep||0),0)/checkins.length).toFixed(1);
+  const avgMot   = (checkins.reduce((a,c)=>a+(c.motivation||0),0)/checkins.length).toFixed(1);
+  const avgNut   = (checkins.reduce((a,c)=>a+(c.nutrition||0),0)/checkins.length).toFixed(1);
+  const best     = checkins.reduce((a,c)=>c.score>a.score?c:a, checkins[0]);
+  document.getElementById('summarySide').innerHTML = `
+    <div class="sum-card">
+      <div class="sum-card-label">Average score</div>
+      <div class="sum-card-val" style="color:${scoreColor(avgScore)}">${avgScore}</div>
+      <div class="sum-card-sub">across ${checkins.length} check-ins</div>
+      <div class="divider"></div>
+      <div class="avg-label">Input averages</div>
+      <div class="avg-row"><span class="avg-row-name">Sleep</span><span class="avg-row-val">${avgSleep}/10</span></div>
+      <div class="avg-row"><span class="avg-row-name">Motivation</span><span class="avg-row-val">${avgMot}/10</span></div>
+      <div class="avg-row"><span class="avg-row-name">Nutrition</span><span class="avg-row-val">${avgNut}/10</span></div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-card-label">Personal best</div>
+      <div class="sum-card-val" style="color:var(--accent)">${best.score}</div>
+      <div class="sum-card-sub">${formatDate(best.createdAt)}</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-card-label">Total check-ins</div>
+      <div class="sum-card-val">${checkins.length}</div>
+      <div class="sum-card-sub">${Math.max(0,30-checkins.length)>0?`${30-checkins.length} until fingerprint`:'Fingerprint unlocked ✓'}</div>
+    </div>`;
+});
+
+window.doSignout = async () => { await logoutUser(); window.location.href='../index.html'; };
+</script>
+</body>
+</html>
